@@ -9,8 +9,10 @@ try {
     MemoryGuard::current();
     echo 'fail';
 } catch (MemoryLimitException $e) {
-    echo 'caught';
+    echo "caught\n";
+    echo $e->limitBytes;
 }
 ?>
 --EXPECT--
 caught
+1
