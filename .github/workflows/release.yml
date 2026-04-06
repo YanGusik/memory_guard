@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        php: ["8.0", "8.1", "8.2", "8.3", "8.4"]
+
+    name: Build PHP ${{ matrix.php }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+
+      - name: Build
+        run: |
+          phpize
+          ./configure --enable-memory_guard
+          make
+
+      - name: Rename artifact
+        run: cp modules/memory_guard.so memory_guard-php${{ matrix.php }}-linux-x86_64.so
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory_guard-php${{ matrix.php }}
+          path: memory_guard-php${{ matrix.php }}-linux-x86_64.so
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: "*.so"
+          generate_release_notes: true
